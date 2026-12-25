@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Before 30 — Mulai dari Nol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">Before 30</span>
+        <span class="brand-sub">Edisi Mulai dari Nol</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="exportBtn" class="btn btn-ghost" type="button" title="Ekspor progress ke JSON">
+          Ekspor
+        </button>
+        <label class="btn btn-ghost file-btn" title="Impor progress dari JSON">
+          Impor
+          <input id="importInput" type="file" accept="application/json" hidden />
+        </label>
+        <button id="themeToggle" class="btn btn-icon" type="button" aria-label="Ganti tema">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Pelan-pelan aja, yang penting jalan.</h1>
+        <p>
+          Daftar hal realistis untuk dicoba sebelum usia 30 tahun. Nggak perlu sempurna,
+          pilih 1–3 hal buat <strong>Fokus Bulan Ini</strong> dan rayakan setiap langkah kecilnya.
+        </p>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-header">
+          <div>
+            <span class="progress-label">Progress Keseluruhan</span>
+            <div class="progress-count">
+              <strong id="completedCount">0</strong>
+              <span>/ <span id="totalCount">0</span> selesai</span>
+            </div>
+          </div>
+          <div class="progress-percent" id="progressPercent">0%</div>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <div class="progress-stats">
+          <span>⭐ Fokus bulan ini: <strong id="focusCount">0</strong></span>
+          <span>📝 Catatan terisi: <strong id="notesCount">0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Cari target atau catatan..."
+          aria-label="Cari target"
+        />
+      </div>
+
+      <div class="filter-row">
+        <div class="pill-group" id="statusFilters" role="tablist" aria-label="Filter status">
+          <button class="pill active" data-status="all" type="button">Semua</button>
+          <button class="pill" data-status="focus" type="button">⭐ Fokus Bulan Ini</button>
+          <button class="pill" data-status="todo" type="button">Belum Selesai</button>
+          <button class="pill" data-status="done" type="button">Selesai</button>
+        </div>
+
+        <button id="openAddModalBtn" class="btn btn-primary" type="button">
+          + Tambah Target
+        </button>
+      </div>
+
+      <div class="pill-group category-pills" id="categoryFilters" aria-label="Filter kategori">
+        <button class="pill active" data-category="all" type="button">Semua Kategori</button>
+        <button class="pill" data-category="momentum" type="button">Momentum & Diri</button>
+        <button class="pill" data-category="eksplorasi" type="button">Eksplorasi Arah</button>
+        <button class="pill" data-category="finansial" type="button">Finansial Dasar</button>
+        <button class="pill" data-category="kesehatan" type="button">Mental & Pengalaman</button>
+      </div>
+    </section>
+
+    <main id="checklistContainer" class="checklist-grid" aria-live="polite"></main>
+
+    <div id="emptyState" class="empty-state hidden">
+      <p>Belum ada target yang cocok dengan filter ini.</p>
+      <button id="resetFiltersBtn" class="btn btn-ghost" type="button">Reset Filter</button>
+    </div>
+
+    <footer class="footer">
+      <span>Semua perubahan otomatis tersimpan di browser (localStorage).</span>
+      <button id="resetDataBtn" class="btn-link" type="button">Kembalikan ke daftar awal</button>
+    </footer>
+  </div>
+
+  <!-- Modal Tambah Target -->
+  <div id="addModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="addModalTitle">Tambah Target Baru</h2>
+        <button id="closeAddModalBtn" class="btn btn-icon" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <form id="addForm" class="modal-form">
+        <label class="field">
+          <span>Judul Target</span>
+          <input id="newTitle" type="text" required maxlength="120" placeholder="Misal: Nabung Rp500 ribu pertama" />
+        </label>
+        <label class="field">
+          <span>Deskripsi Singkat</span>
+          <textarea id="newDesc" rows="2" maxlength="280" placeholder="Kenapa ini penting atau langkah kecil pertamanya..."></textarea>
+        </label>
+        <label class="field">
+          <span>Kategori</span>
+          <select id="newCategory">
+            <option value="momentum">Momentum & Kepercayaan Diri</option>
+            <option value="eksplorasi">Eksplorasi Arah (Low-Risk)</option>
+            <option value="finansial">Kemandirian & Finansial Dasar</option>
+            <option value="kesehatan">Kesehatan Mental & Pengalaman</option>
+          </select>
+        </label>
+        <label class="checkbox-inline">
+          <input id="newFocus" type="checkbox" />
+          <span>Jadikan Fokus Bulan Ini ⭐</span>
+        </label>
+        <div class="modal-actions">
+          <button id="cancelAddBtn" class="btn btn-ghost" type="button">Batal</button>
+          <button class="btn btn-primary" type="submit">Simpan Target</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
