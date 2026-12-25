@@ -44,26 +44,47 @@ export async function POST(request) {
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 140) : "";
   const desc = typeof body.desc === "string" ? body.desc.trim().slice(0, 300) : "";
   const constraint = typeof body.constraint === "string" ? body.constraint.trim().slice(0, 200) : "";
+  const lang = body.lang === "en" ? "en" : "id";
 
   if (!title) {
-    return Response.json({ error: "Judul target wajib diisi." }, { status: 400 });
+    return Response.json(
+      { error: lang === "en" ? "Goal title is required." : "Judul target wajib diisi." },
+      { status: 400 }
+    );
   }
 
-  const prompt = [
-    "Kamu adalah coach yang sabar, praktis, dan realistis untuk anak muda usia 20-an yang sedang mulai dari nol.",
-    `Target yang ingin diwujudkan: "${title}".`,
-    desc ? `Detail target: "${desc}".` : "",
-    constraint
-      ? `Batasan atau kondisi pengguna saat ini: "${constraint}".`
-      : "Anggap pengguna punya waktu dan budget terbatas, jadi buat langkah yang ringan dan minim hambatan.",
-    "Pecah target ini menjadi:",
-    "1. firstStep: 1 langkah mikro yang bisa langsung dilakukan hari ini dalam 10–15 menit.",
-    "2. steps: 4 sampai 6 langkah bertahap yang urut, konkret, dan tidak mengintimidasi.",
-    "3. tip: 1 tips singkat anti-overwhelmed saat merasa malas atau bingung di tengah jalan.",
-    "Gunakan Bahasa Indonesia yang santai, jelas, dan langsung bisa dipraktikkan.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const prompt =
+    lang === "en"
+      ? [
+          "You are a patient, practical, realistic coach for someone in their 20s starting from zero.",
+          `Goal to achieve: "${title}".`,
+          desc ? `Goal details: "${desc}".` : "",
+          constraint
+            ? `User's current constraints: "${constraint}".`
+            : "Assume limited time and budget, so keep steps light and low-friction.",
+          "Break this goal down into:",
+          "1. firstStep: 1 micro-step they can do today in 10–15 minutes.",
+          "2. steps: 4 to 6 concrete, chronological, beginner-friendly steps.",
+          "3. tip: 1 short anti-overwhelm tip when feeling lazy or stuck.",
+          "Write in clear, encouraging, practical English.",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : [
+          "Kamu adalah coach yang sabar, praktis, dan realistis untuk anak muda usia 20-an yang sedang mulai dari nol.",
+          `Target yang ingin diwujudkan: "${title}".`,
+          desc ? `Detail target: "${desc}".` : "",
+          constraint
+            ? `Batasan atau kondisi pengguna saat ini: "${constraint}".`
+            : "Anggap pengguna punya waktu dan budget terbatas, jadi buat langkah yang ringan dan minim hambatan.",
+          "Pecah target ini menjadi:",
+          "1. firstStep: 1 langkah mikro yang bisa langsung dilakukan hari ini dalam 10–15 menit.",
+          "2. steps: 4 sampai 6 langkah bertahap yang urut, konkret, dan tidak mengintimidasi.",
+          "3. tip: 1 tips singkat anti-overwhelmed saat merasa malas atau bingung di tengah jalan.",
+          "Gunakan Bahasa Indonesia yang santai, jelas, dan langsung bisa dipraktikkan.",
+        ]
+          .filter(Boolean)
+          .join("\n");
 
   try {
     const ai = new GoogleGenAI({ apiKey });

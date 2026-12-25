@@ -2,13 +2,24 @@ const STORAGE_KEY = "before30_zero_v1";
 const THEME_KEY = "before30_theme";
 const WINS_KEY = "before30_small_wins_v1";
 const BIRTHDATE_KEY = "before30_birthdate";
+const LANG_KEY = "before30_lang";
 
-const CATEGORY_LABELS = {
-  momentum: "Momentum & Diri",
-  eksplorasi: "Eksplorasi Arah",
-  finansial: "Finansial Dasar",
-  kesehatan: "Mental & Pengalaman",
-};
+let currentLang = localStorage.getItem(LANG_KEY) === "en" ? "en" : "id";
+
+function t(key) {
+  return (window.I18N?.ui?.[currentLang] || {})[key] || key;
+}
+
+function getCategoryLabel(cat) {
+  return (window.I18N?.categories?.[currentLang] || {})[cat] || cat;
+}
+
+function getLocalizedItemText(item) {
+  if (currentLang === "en" && !item.custom && window.I18N?.defaultItemsEn?.[item.id]) {
+    return window.I18N.defaultItemsEn[item.id];
+  }
+  return { title: item.title, desc: item.desc };
+}
 
 const DEFAULT_ITEMS = [
   {
@@ -223,6 +234,7 @@ const toastBanner = document.getElementById("toastBanner");
 
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
+const langToggle = document.getElementById("langToggle");
 const exportBtn = document.getElementById("exportBtn");
 const importInput = document.getElementById("importInput");
 
@@ -269,7 +281,8 @@ function updateStats() {
   progressTrack.setAttribute("aria-valuenow", pct);
   focusCountEl.textContent = focus;
   notesCountEl.textContent = notes;
-  winsBadgeCount.textContent = smallWins.length;
+  const badgeEl = document.getElementById("winsBadgeCount");
+  if (badgeEl) badgeEl.textContent = smallWins.length;
 
   renderCategoryBreakdown();
   renderCountdown();
@@ -277,7 +290,8 @@ function updateStats() {
 
 function renderCategoryBreakdown() {
   categoryBreakdownEl.innerHTML = "";
-  Object.entries(CATEGORY_LABELS).forEach(([key, label]) => {
+  const cats = window.I18N?.categories?.[currentLang] || {};
+  Object.entries(cats).forEach(([key, label]) => {
     const catItems = items.filter((i) => i.category === key);
     const catDone = catItems.filter((i) => i.done).length;
     const catPct = catItems.length ? Math.round((catDone / catItems.length) * 100) : 0;
@@ -299,7 +313,7 @@ function renderCategoryBreakdown() {
 function renderCountdown() {
   const raw = localStorage.getItem(BIRTHDATE_KEY);
   if (!raw) {
-    countdownTextEl.textContent = "⏳ Atur tanggal lahir untuk countdown ke 30";
+    countdownTextEl.textContent = t("countdownEmpty");
     return;
   }
   const [y, m, d] = raw.split("-").map(Number);
@@ -310,7 +324,7 @@ function renderCountdown() {
   const target30 = new Date(y + 30, m - 1, d);
 
   if (target30 <= now) {
-    countdownTextEl.textContent = "🎂 Selamat di fase 30+! Nggak ada kata terlambat buat mulai.";
+    countdownTextEl.textContent = t("countdownDone");
     return;
   }
 
@@ -328,7 +342,7 @@ function renderCountdown() {
     months += 12;
   }
 
-  countdownTextEl.textContent = `⏳ Masih ada ${years} thn ${months} bln ${days} hari menuju 30 — pelan-pelan aja.`;
+  countdownTextEl.textContent = t("countdownTpl")(years, months, days);
 }
 
 function getFilteredItems() {
@@ -342,7 +356,8 @@ function getFilteredItems() {
     if (activeStatus === "done" && !item.done) return false;
     if (activeCategory !== "all" && item.category !== activeCategory) return false;
     if (q) {
-      const hay = `${item.title} ${item.desc} ${item.note || ""}`.toLowerCase();
+      const loc = getLocalizedItemText(item);
+      const hay = `${loc.title} ${loc.desc} ${item.note || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -360,7 +375,7 @@ function createCard(item) {
 
   const tag = document.createElement("span");
   tag.className = "category-tag";
-  tag.textContent = CATEGORY_LABELS[item.category] || "Target";
+  tag.textContent = getCategoryLabel(item.category);
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
@@ -420,19 +435,20 @@ function createCard(item) {
     saveItems();
     if (item.done) {
       launchConfetti();
-      showToast("🎉 Keren! Satu langkah lebih dekat!");
+      showToast(t("toastDone"));
     }
     render();
   });
 
   const body = document.createElement("div");
+  const loc = getLocalizedItemText(item);
   const title = document.createElement("h3");
   title.className = "card-title";
-  title.textContent = item.title;
+  title.textContent = loc.title;
 
   const desc = document.createElement("p");
   desc.className = "card-desc";
-  desc.textContent = item.desc;
+  desc.textContent = loc.desc;
 
   body.append(title, desc);
   main.append(checkBtn, body);
@@ -442,7 +458,7 @@ function createCard(item) {
 
   const noteInput = document.createElement("textarea");
   noteInput.className = "note-input";
-  noteInput.placeholder = "Tulis catatan atau progres kecilmu di sini...";
+  noteInput.placeholder = t("notePlaceholder");
   noteInput.value = item.note || "";
   noteInput.addEventListener("input", (e) => {
     item.note = e.target.value;
@@ -509,7 +525,7 @@ resetFiltersBtn.addEventListener("click", () => {
 });
 
 resetDataBtn.addEventListener("click", () => {
-  if (!confirm("Kembalikan ke daftar awal? Progress dan catatanmu akan direset.")) return;
+  if (!confirm(t("resetConfirm"))) return;
   items = structuredClone(DEFAULT_ITEMS);
   saveItems();
   render();
@@ -588,12 +604,12 @@ function renderGeneratedGoals(goals) {
 
     const tag = document.createElement("span");
     tag.className = "category-tag";
-    tag.textContent = CATEGORY_LABELS[goal.category] || "Target";
+    tag.textContent = getCategoryLabel(goal.category);
 
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = "btn btn-primary";
-    addBtn.textContent = "+ Tambah ke Daftar";
+    addBtn.textContent = t("genAddBtn");
     addBtn.addEventListener("click", () => {
       items.unshift({
         id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -607,7 +623,7 @@ function renderGeneratedGoals(goals) {
       });
       saveItems();
       render();
-      addBtn.textContent = "✓ Ditambahkan";
+      addBtn.textContent = t("genAddedBtn");
       addBtn.disabled = true;
     });
 
@@ -632,7 +648,7 @@ genForm.addEventListener("submit", async (e) => {
   genError.classList.add("hidden");
   genResults.innerHTML = "";
   genSubmitBtn.disabled = true;
-  genSubmitBtn.textContent = "Lagi mikir...";
+  genSubmitBtn.textContent = t("genLoading");
 
   try {
     const res = await fetch("/api/generate-goal", {
@@ -641,7 +657,8 @@ genForm.addEventListener("submit", async (e) => {
       body: JSON.stringify({
         mood,
         category,
-        existingTitles: items.map((i) => i.title),
+        lang: currentLang,
+        existingTitles: items.map((i) => getLocalizedItemText(i).title),
       }),
     });
 
@@ -656,7 +673,7 @@ genForm.addEventListener("submit", async (e) => {
     genError.classList.remove("hidden");
   } finally {
     genSubmitBtn.disabled = false;
-    genSubmitBtn.textContent = "Generate 3 Ide";
+    genSubmitBtn.textContent = t("genSubmit");
   }
 });
 
@@ -664,17 +681,17 @@ genForm.addEventListener("submit", async (e) => {
 function renderPlanContent(item) {
   if (!item || !item.plan) {
     planContent.classList.add("hidden");
-    planSubmitBtn.textContent = "✨ Buatkan Action Plan";
+    planSubmitBtn.textContent = t("planCreateBtn");
     return;
   }
 
-  planSubmitBtn.textContent = "🔄 Buat Ulang Plan";
+  planSubmitBtn.textContent = t("planRegenBtn");
   planFirstStep.textContent = item.plan.firstStep || "-";
   planTipText.textContent = item.plan.tip || "-";
 
   const steps = item.plan.steps || [];
   const doneCount = steps.filter((s) => s.done).length;
-  planStepsProgress.textContent = `${doneCount}/${steps.length} selesai`;
+  planStepsProgress.textContent = `${doneCount}/${steps.length} ${t("completedSuffix")}`;
 
   planStepsList.innerHTML = "";
   steps.forEach((step) => {
@@ -711,8 +728,9 @@ function openPlanModal(itemId) {
   const item = items.find((i) => i.id === itemId);
   if (!item) return;
   activePlanItemId = itemId;
-  planGoalTitle.textContent = item.title;
-  planGoalDesc.textContent = item.desc;
+  const loc = getLocalizedItemText(item);
+  planGoalTitle.textContent = loc.title;
+  planGoalDesc.textContent = loc.desc;
   planError.classList.add("hidden");
   planConstraint.value = "";
   renderPlanContent(item);
@@ -736,16 +754,18 @@ planForm.addEventListener("submit", async (e) => {
 
   planError.classList.add("hidden");
   planSubmitBtn.disabled = true;
-  planSubmitBtn.textContent = "Lagi nyusun plan...";
+  planSubmitBtn.textContent = t("planLoading");
 
   try {
+    const loc = getLocalizedItemText(item);
     const res = await fetch("/api/generate-plan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: item.title,
-        desc: item.desc,
+        title: loc.title,
+        desc: loc.desc,
         constraint: planConstraint.value.trim(),
+        lang: currentLang,
       }),
     });
 
@@ -763,11 +783,7 @@ planForm.addEventListener("submit", async (e) => {
     planError.classList.remove("hidden");
   } finally {
     planSubmitBtn.disabled = false;
-    if (!item.plan) {
-      planSubmitBtn.textContent = "✨ Buatkan Action Plan";
-    } else {
-      planSubmitBtn.textContent = "🔄 Buat Ulang Plan";
-    }
+    planSubmitBtn.textContent = item.plan ? t("planRegenBtn") : t("planCreateBtn");
   }
 });
 
@@ -799,7 +815,8 @@ exitFocusModeBtn.addEventListener("click", () => setFocusMode(false));
 
 // Small Wins Modal
 function renderWins() {
-  winsBadgeCount.textContent = smallWins.length;
+  const badgeEl = document.getElementById("winsBadgeCount");
+  if (badgeEl) badgeEl.textContent = smallWins.length;
   winsList.innerHTML = "";
   if (!smallWins.length) {
     winsList.innerHTML = `<li class="modal-sub">Belum ada catatan. Mulai dari 1 hal kecil hari ini!</li>`;
@@ -875,7 +892,7 @@ checkinForm.addEventListener("submit", async (e) => {
   checkinError.classList.add("hidden");
   checkinResult.classList.add("hidden");
   checkinSubmitBtn.disabled = true;
-  checkinSubmitBtn.textContent = "Lagi merangkum...";
+  checkinSubmitBtn.textContent = t("checkinLoading");
 
   try {
     const res = await fetch("/api/weekly-checkin", {
@@ -884,9 +901,10 @@ checkinForm.addEventListener("submit", async (e) => {
       body: JSON.stringify({
         completed: items.filter((i) => i.done).length,
         total: items.length,
-        focusTitles: items.filter((i) => i.focus).map((i) => i.title),
+        focusTitles: items.filter((i) => i.focus).map((i) => getLocalizedItemText(i).title),
         recentWins: smallWins.slice(0, 5).map((w) => w.text),
         note: checkinNote.value.trim(),
+        lang: currentLang,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -901,7 +919,7 @@ checkinForm.addEventListener("submit", async (e) => {
     checkinError.classList.remove("hidden");
   } finally {
     checkinSubmitBtn.disabled = false;
-    checkinSubmitBtn.textContent = "Mulai Check-in";
+    checkinSubmitBtn.textContent = t("checkinSubmit");
   }
 });
 
@@ -993,4 +1011,65 @@ importInput.addEventListener("change", async (e) => {
   }
 });
 
-render();
+function applyLang(lang) {
+  currentLang = lang === "en" ? "en" : "id";
+  localStorage.setItem(LANG_KEY, currentLang);
+  document.documentElement.lang = currentLang;
+  langToggle.textContent = currentLang === "en" ? "🌐 EN" : "🌐 ID";
+
+  document.querySelector(".brand-sub").textContent = t("brandSub");
+  document.querySelector(".hero-copy h1").textContent = t("heroTitle");
+  document.querySelector(".hero-copy p").innerHTML = t("heroDesc");
+  document.querySelector(".progress-label").textContent = t("progressLabel");
+
+  openWinsModalBtn.innerHTML = `${t("winsBtnPrefix")} (<span id="winsBadgeCount">${smallWins.length}</span>)`;
+  openCheckinModalBtn.textContent = t("checkinBtn");
+  exportBtn.textContent = t("exportBtn");
+  toggleBirthdateBtn.textContent = t("setBtn");
+  saveBirthdateBtn.textContent = t("saveBtn");
+
+  searchInput.placeholder = t("searchPlaceholder");
+  statusFilters.querySelector('[data-status="all"]').textContent = t("statusAll");
+  statusFilters.querySelector('[data-status="focus"]').textContent = t("statusFocus");
+  statusFilters.querySelector('[data-status="todo"]').textContent = t("statusTodo");
+  statusFilters.querySelector('[data-status="done"]').textContent = t("statusDone");
+
+  categoryFilters.querySelector('[data-category="all"]').textContent = t("catAll");
+  categoryFilters.querySelector('[data-category="momentum"]').textContent = getCategoryLabel("momentum");
+  categoryFilters.querySelector('[data-category="eksplorasi"]').textContent = getCategoryLabel("eksplorasi");
+  categoryFilters.querySelector('[data-category="finansial"]').textContent = getCategoryLabel("finansial");
+  categoryFilters.querySelector('[data-category="kesehatan"]').textContent = getCategoryLabel("kesehatan");
+
+  focusModeBtn.textContent = t("focusModeBtn");
+  openGenModalBtn.textContent = t("genBtn");
+  openAddModalBtn.textContent = t("addBtn");
+  focusModeBanner.querySelector("span").innerHTML = t("focusBanner");
+  exitFocusModeBtn.textContent = t("showAll");
+  emptyState.querySelector("p").textContent = t("emptyText");
+  resetFiltersBtn.textContent = t("resetFilters");
+  document.querySelector(".footer span").textContent = t("footerNote");
+  resetDataBtn.textContent = t("resetData");
+
+  document.getElementById("addModalTitle").textContent = t("addModalTitle");
+  document.getElementById("cancelAddBtn").textContent = t("cancel");
+  document.getElementById("genModalTitle").textContent = t("genModalTitle");
+  document.getElementById("genMood").placeholder = t("genMoodPlaceholder");
+  document.getElementById("cancelGenBtn").textContent = t("close");
+  genSubmitBtn.textContent = t("genSubmit");
+
+  document.getElementById("planModalTitle").textContent = t("planModalTitle");
+  planConstraint.placeholder = t("planConstraintPlaceholder");
+  document.getElementById("winsModalTitle").textContent = t("winsModalTitle");
+  newWinInput.placeholder = t("winsPlaceholder");
+  document.getElementById("checkinModalTitle").textContent = t("checkinModalTitle");
+  checkinNote.placeholder = t("checkinPlaceholder");
+  checkinSubmitBtn.textContent = t("checkinSubmit");
+
+  render();
+}
+
+langToggle.addEventListener("click", () => {
+  applyLang(currentLang === "id" ? "en" : "id");
+});
+
+applyLang(currentLang);

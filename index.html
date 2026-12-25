@@ -30,6 +30,9 @@
           Impor
           <input id="importInput" type="file" accept="application/json" hidden />
         </label>
+        <button id="langToggle" class="btn btn-ghost" type="button" aria-label="Switch language">
+          🌐 ID
+        </button>
         <button id="themeToggle" class="btn btn-icon" type="button" aria-label="Ganti tema">
           <span id="themeIcon">🌙</span>
         </button>
@@ -327,6 +330,7 @@
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
   <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
