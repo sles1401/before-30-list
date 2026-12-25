@@ -1,5 +1,7 @@
 const STORAGE_KEY = "before30_zero_v1";
 const THEME_KEY = "before30_theme";
+const WINS_KEY = "before30_small_wins_v1";
+const BIRTHDATE_KEY = "before30_birthdate";
 
 const CATEGORY_LABELS = {
   momentum: "Momentum & Diri",
@@ -132,9 +134,11 @@ const DEFAULT_ITEMS = [
 ];
 
 let items = loadItems();
+let smallWins = loadWins();
 let activeStatus = "all";
 let activeCategory = "all";
 let searchQuery = "";
+let focusMode = false;
 
 const checklistContainer = document.getElementById("checklistContainer");
 const emptyState = document.getElementById("emptyState");
@@ -183,6 +187,40 @@ const planTipText = document.getElementById("planTipText");
 
 let activePlanItemId = null;
 
+const categoryBreakdownEl = document.getElementById("categoryBreakdown");
+const countdownTextEl = document.getElementById("countdownText");
+const toggleBirthdateBtn = document.getElementById("toggleBirthdateBtn");
+const birthdatePickerWrap = document.getElementById("birthdatePickerWrap");
+const birthdateInput = document.getElementById("birthdateInput");
+const saveBirthdateBtn = document.getElementById("saveBirthdateBtn");
+
+const focusModeBtn = document.getElementById("focusModeBtn");
+const focusModeBanner = document.getElementById("focusModeBanner");
+const exitFocusModeBtn = document.getElementById("exitFocusModeBtn");
+
+const winsModal = document.getElementById("winsModal");
+const openWinsModalBtn = document.getElementById("openWinsModalBtn");
+const closeWinsModalBtn = document.getElementById("closeWinsModalBtn");
+const winsBadgeCount = document.getElementById("winsBadgeCount");
+const winsForm = document.getElementById("winsForm");
+const newWinInput = document.getElementById("newWinInput");
+const winsList = document.getElementById("winsList");
+
+const checkinModal = document.getElementById("checkinModal");
+const openCheckinModalBtn = document.getElementById("openCheckinModalBtn");
+const closeCheckinModalBtn = document.getElementById("closeCheckinModalBtn");
+const checkinForm = document.getElementById("checkinForm");
+const checkinNote = document.getElementById("checkinNote");
+const checkinSubmitBtn = document.getElementById("checkinSubmitBtn");
+const checkinError = document.getElementById("checkinError");
+const checkinResult = document.getElementById("checkinResult");
+const checkinAppreciation = document.getElementById("checkinAppreciation");
+const checkinReflection = document.getElementById("checkinReflection");
+const checkinNextStep = document.getElementById("checkinNextStep");
+
+const confettiCanvas = document.getElementById("confettiCanvas");
+const toastBanner = document.getElementById("toastBanner");
+
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
 const exportBtn = document.getElementById("exportBtn");
@@ -203,6 +241,20 @@ function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 }
 
+function loadWins() {
+  try {
+    const raw = localStorage.getItem(WINS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveWins() {
+  localStorage.setItem(WINS_KEY, JSON.stringify(smallWins));
+}
+
 function updateStats() {
   const total = items.length;
   const done = items.filter((i) => i.done).length;
@@ -217,9 +269,60 @@ function updateStats() {
   progressTrack.setAttribute("aria-valuenow", pct);
   focusCountEl.textContent = focus;
   notesCountEl.textContent = notes;
+  winsBadgeCount.textContent = smallWins.length;
+
+  renderCategoryBreakdown();
+  renderCountdown();
+}
+
+function renderCategoryBreakdown() {
+  categoryBreakdownEl.innerHTML = "";
+  Object.entries(CATEGORY_LABELS).forEach(([key, label]) => {
+    const catItems = items.filter((i) => i.category === key);
+    const catDone = catItems.filter((i) => i.done).length;
+    const catPct = catItems.length ? Math.round((catDone / catItems.length) * 100) : 0;
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="cat-mini-head">
+        <span>${label}</span>
+        <strong>${catDone}/${catItems.length}</strong>
+      </div>
+      <div class="cat-mini-track">
+        <div class="cat-mini-fill" style="width:${catPct}%"></div>
+      </div>
+    `;
+    categoryBreakdownEl.appendChild(wrap);
+  });
+}
+
+function renderCountdown() {
+  const raw = localStorage.getItem(BIRTHDATE_KEY);
+  if (!raw) {
+    countdownTextEl.textContent = "⏳ Atur tanggal lahir untuk countdown ke 30";
+    return;
+  }
+  const birth = new Date(raw);
+  if (Number.isNaN(birth.getTime())) return;
+
+  const target30 = new Date(birth);
+  target30.setFullYear(birth.getFullYear() + 30);
+  const now = new Date();
+  const diffDays = Math.ceil((target30 - now) / (1000 * 60 * 60 * 24));
+
+  if (diffDays <= 0) {
+    countdownTextEl.textContent = "🎂 Selamat di fase 30+! Nggak ada kata terlambat buat mulai.";
+    return;
+  }
+  const years = Math.floor(diffDays / 365);
+  const months = Math.floor((diffDays % 365) / 30);
+  countdownTextEl.textContent = `⏳ Masih ada ${years} thn ${months} bln menuju 30 — pelan-pelan aja.`;
 }
 
 function getFilteredItems() {
+  if (focusMode) {
+    return items.filter((item) => item.focus);
+  }
   const q = searchQuery.trim().toLowerCase();
   return items.filter((item) => {
     if (activeStatus === "focus" && !item.focus) return false;
@@ -303,6 +406,10 @@ function createCard(item) {
   checkBtn.addEventListener("click", () => {
     item.done = !item.done;
     saveItems();
+    if (item.done) {
+      launchConfetti();
+      showToast("🎉 Keren! Satu langkah lebih dekat!");
+    }
     render();
   });
 
@@ -569,6 +676,10 @@ function renderPlanContent(item) {
     cb.addEventListener("change", () => {
       step.done = cb.checked;
       saveItems();
+      if (steps.length > 0 && steps.every((s) => s.done)) {
+        launchConfetti();
+        showToast("🏆 Semua langkah Action Plan selesai!");
+      }
       renderPlanContent(item);
       render();
     });
@@ -647,6 +758,186 @@ planForm.addEventListener("submit", async (e) => {
     }
   }
 });
+
+// Countdown birthdate
+toggleBirthdateBtn.addEventListener("click", () => {
+  birthdatePickerWrap.classList.toggle("hidden");
+  birthdateInput.value = localStorage.getItem(BIRTHDATE_KEY) || "";
+});
+
+saveBirthdateBtn.addEventListener("click", () => {
+  if (birthdateInput.value) {
+    localStorage.setItem(BIRTHDATE_KEY, birthdateInput.value);
+    renderCountdown();
+  }
+  birthdatePickerWrap.classList.add("hidden");
+});
+
+// Focus Mode
+function setFocusMode(enabled) {
+  focusMode = enabled;
+  focusModeBtn.classList.toggle("is-active-toggle", enabled);
+  focusModeBtn.setAttribute("aria-pressed", String(enabled));
+  focusModeBanner.classList.toggle("hidden", !enabled);
+  render();
+}
+
+focusModeBtn.addEventListener("click", () => setFocusMode(!focusMode));
+exitFocusModeBtn.addEventListener("click", () => setFocusMode(false));
+
+// Small Wins Modal
+function renderWins() {
+  winsBadgeCount.textContent = smallWins.length;
+  winsList.innerHTML = "";
+  if (!smallWins.length) {
+    winsList.innerHTML = `<li class="modal-sub">Belum ada catatan. Mulai dari 1 hal kecil hari ini!</li>`;
+    return;
+  }
+  smallWins.forEach((win) => {
+    const li = document.createElement("li");
+    li.className = "win-item";
+    const left = document.createElement("div");
+    const txt = document.createElement("span");
+    txt.textContent = win.text;
+    const meta = document.createElement("span");
+    meta.className = "win-meta";
+    meta.textContent = win.date;
+    left.append(txt, meta);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "icon-action";
+    del.textContent = "✕";
+    del.title = "Hapus";
+    del.addEventListener("click", () => {
+      smallWins = smallWins.filter((w) => w.id !== win.id);
+      saveWins();
+      renderWins();
+    });
+
+    li.append(left, del);
+    winsList.appendChild(li);
+  });
+}
+
+openWinsModalBtn.addEventListener("click", () => {
+  renderWins();
+  winsModal.classList.remove("hidden");
+  newWinInput.focus();
+});
+
+closeWinsModalBtn.addEventListener("click", () => winsModal.classList.add("hidden"));
+winsModal.addEventListener("click", (e) => {
+  if (e.target === winsModal) winsModal.classList.add("hidden");
+});
+
+winsForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = newWinInput.value.trim();
+  if (!text) return;
+  smallWins.unshift({
+    id: `w_${Date.now()}`,
+    text,
+    date: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
+  });
+  saveWins();
+  newWinInput.value = "";
+  renderWins();
+  showToast("🏆 Small win tercatat!");
+});
+
+// AI Weekly Check-in Modal
+openCheckinModalBtn.addEventListener("click", () => {
+  checkinError.classList.add("hidden");
+  checkinModal.classList.remove("hidden");
+  checkinNote.focus();
+});
+
+closeCheckinModalBtn.addEventListener("click", () => checkinModal.classList.add("hidden"));
+checkinModal.addEventListener("click", (e) => {
+  if (e.target === checkinModal) checkinModal.classList.add("hidden");
+});
+
+checkinForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  checkinError.classList.add("hidden");
+  checkinResult.classList.add("hidden");
+  checkinSubmitBtn.disabled = true;
+  checkinSubmitBtn.textContent = "Lagi merangkum...";
+
+  try {
+    const res = await fetch("/api/weekly-checkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        completed: items.filter((i) => i.done).length,
+        total: items.length,
+        focusTitles: items.filter((i) => i.focus).map((i) => i.title),
+        recentWins: smallWins.slice(0, 5).map((w) => w.text),
+        note: checkinNote.value.trim(),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Gagal melakukan check-in.");
+
+    checkinAppreciation.textContent = data.checkin.appreciation;
+    checkinReflection.textContent = data.checkin.reflectionQuestion;
+    checkinNextStep.textContent = data.checkin.nextMicroStep;
+    checkinResult.classList.remove("hidden");
+  } catch (err) {
+    checkinError.textContent = err.message || "Gagal memuat check-in.";
+    checkinError.classList.remove("hidden");
+  } finally {
+    checkinSubmitBtn.disabled = false;
+    checkinSubmitBtn.textContent = "Mulai Check-in";
+  }
+});
+
+// Toast & Lightweight Confetti
+let toastTimer = null;
+function showToast(msg) {
+  toastBanner.textContent = msg;
+  toastBanner.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastBanner.classList.add("hidden"), 2800);
+}
+
+function launchConfetti() {
+  const ctx = confettiCanvas.getContext("2d");
+  if (!ctx) return;
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+
+  const colors = ["#d96b38", "#2c7a5b", "#d99b26", "#4f86c6", "#e06c75"];
+  const pieces = Array.from({ length: 55 }, () => ({
+    x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+    y: confettiCanvas.height * 0.45,
+    vx: (Math.random() - 0.5) * 10,
+    vy: -Math.random() * 11 - 4,
+    size: 6 + Math.random() * 5,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 0,
+  }));
+
+  function tick() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let alive = false;
+    pieces.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.35;
+      p.life += 1;
+      if (p.y < confettiCanvas.height + 20 && p.life < 90) {
+        alive = true;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+      }
+    });
+    if (alive) requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+  requestAnimationFrame(tick);
+}
 
 // Theme
 function applyTheme(theme) {

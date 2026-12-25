@@ -17,6 +17,12 @@
         <span class="brand-sub">Edisi Mulai dari Nol</span>
       </div>
       <div class="topbar-actions">
+        <button id="openWinsModalBtn" class="btn btn-ghost" type="button" title="Catat kemenangan kecilmu">
+          🏆 Small Wins (<span id="winsBadgeCount">0</span>)
+        </button>
+        <button id="openCheckinModalBtn" class="btn btn-ghost" type="button" title="Refleksi mingguan bareng AI">
+          ☕ Check-in
+        </button>
         <button id="exportBtn" class="btn btn-ghost" type="button" title="Ekspor progress ke JSON">
           Ekspor
         </button>
@@ -57,6 +63,17 @@
           <span>⭐ Fokus bulan ini: <strong id="focusCount">0</strong></span>
           <span>📝 Catatan terisi: <strong id="notesCount">0</strong></span>
         </div>
+
+        <div id="categoryBreakdown" class="category-breakdown"></div>
+
+        <div class="countdown-row">
+          <span id="countdownText" class="countdown-text">⏳ Atur tanggal lahir untuk countdown ke 30</span>
+          <button id="toggleBirthdateBtn" class="btn-link" type="button">Atur</button>
+        </div>
+        <div id="birthdatePickerWrap" class="birthdate-wrap hidden">
+          <input id="birthdateInput" type="date" aria-label="Tanggal lahir" />
+          <button id="saveBirthdateBtn" class="btn btn-primary btn-sm" type="button">Simpan</button>
+        </div>
       </div>
     </section>
 
@@ -79,6 +96,9 @@
         </div>
 
         <div class="cta-actions">
+          <button id="focusModeBtn" class="btn btn-ghost" type="button" aria-pressed="false">
+            🎯 Mode Fokus
+          </button>
           <button id="openGenModalBtn" class="btn btn-ghost" type="button">
             ✨ Generate Ide Goal
           </button>
@@ -96,6 +116,11 @@
         <button class="pill" data-category="kesehatan" type="button">Mental & Pengalaman</button>
       </div>
     </section>
+
+    <div id="focusModeBanner" class="focus-mode-banner hidden">
+      <span>🎯 <strong>Mode Fokus Aktif</strong> — menampilkan target Fokus Bulan Ini saja biar nggak kewalahan.</span>
+      <button id="exitFocusModeBtn" class="btn-link" type="button">Tampilkan semua</button>
+    </div>
 
     <main id="checklistContainer" class="checklist-grid" aria-live="polite"></main>
 
@@ -236,6 +261,71 @@
       </div>
     </div>
   </div>
+
+  <!-- Modal Small Wins -->
+  <div id="winsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="winsModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="winsModalTitle">🏆 Small Wins (Kemenangan Kecil)</h2>
+        <button id="closeWinsModalBtn" class="btn btn-icon" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <p class="modal-sub">Catat hal kecil apa pun yang berhasil kamu lakukan hari ini. Bukti nyata bahwa kamu terus bergerak.</p>
+      <form id="winsForm" class="wins-form">
+        <input
+          id="newWinInput"
+          type="text"
+          required
+          maxlength="160"
+          placeholder="Misal: Hari ini jalan kaki 15 menit / berani kirim 1 CV"
+        />
+        <button class="btn btn-primary" type="submit">Catat</button>
+      </form>
+      <ul id="winsList" class="wins-list"></ul>
+    </div>
+  </div>
+
+  <!-- Modal AI Weekly Check-in -->
+  <div id="checkinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkinModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="checkinModalTitle">☕ AI Weekly Check-in</h2>
+        <button id="closeCheckinModalBtn" class="btn btn-icon" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <p class="modal-sub">Refleksi singkat dari progresmu minggu ini—tanpa menghakimi.</p>
+      <form id="checkinForm" class="modal-form">
+        <label class="field">
+          <span>Ada yang lagi kamu rasakan minggu ini? (opsional)</span>
+          <input
+            id="checkinNote"
+            type="text"
+            maxlength="240"
+            placeholder="Misal: minggu ini agak capek tapi masih sempat nyicil 1 hal"
+          />
+        </label>
+        <div class="modal-actions">
+          <button id="checkinSubmitBtn" class="btn btn-primary" type="submit">Mulai Check-in</button>
+        </div>
+      </form>
+      <div id="checkinError" class="gen-error hidden"></div>
+      <div id="checkinResult" class="checkin-result hidden">
+        <div class="checkin-box">
+          <span class="plan-badge">💛 Apresiasi</span>
+          <p id="checkinAppreciation"></p>
+        </div>
+        <div class="checkin-box">
+          <span class="plan-badge">🪞 Pertanyaan Refleksi</span>
+          <p id="checkinReflection"></p>
+        </div>
+        <div class="checkin-box checkin-box-accent">
+          <span class="plan-badge">🌱 Langkah Kecil Minggu Depan</span>
+          <p id="checkinNextStep"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
