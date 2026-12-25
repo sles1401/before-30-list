@@ -158,6 +158,15 @@ const closeAddModalBtn = document.getElementById("closeAddModalBtn");
 const cancelAddBtn = document.getElementById("cancelAddBtn");
 const addForm = document.getElementById("addForm");
 
+const genModal = document.getElementById("genModal");
+const openGenModalBtn = document.getElementById("openGenModalBtn");
+const closeGenModalBtn = document.getElementById("closeGenModalBtn");
+const cancelGenBtn = document.getElementById("cancelGenBtn");
+const genForm = document.getElementById("genForm");
+const genSubmitBtn = document.getElementById("genSubmitBtn");
+const genError = document.getElementById("genError");
+const genResults = document.getElementById("genResults");
+
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
 const exportBtn = document.getElementById("exportBtn");
@@ -397,6 +406,109 @@ addForm.addEventListener("submit", (e) => {
   saveItems();
   closeModal();
   render();
+});
+
+// AI Goal Generator Modal
+function openGenModal() {
+  genModal.classList.remove("hidden");
+  document.getElementById("genMood").focus();
+}
+
+function closeGenModal() {
+  genModal.classList.add("hidden");
+  genError.classList.add("hidden");
+}
+
+openGenModalBtn.addEventListener("click", openGenModal);
+closeGenModalBtn.addEventListener("click", closeGenModal);
+cancelGenBtn.addEventListener("click", closeGenModal);
+genModal.addEventListener("click", (e) => {
+  if (e.target === genModal) closeGenModal();
+});
+
+function renderGeneratedGoals(goals) {
+  genResults.innerHTML = "";
+  if (!goals.length) return;
+
+  goals.forEach((goal) => {
+    const row = document.createElement("div");
+    row.className = "gen-item";
+
+    const head = document.createElement("div");
+    head.className = "gen-item-head";
+
+    const tag = document.createElement("span");
+    tag.className = "category-tag";
+    tag.textContent = CATEGORY_LABELS[goal.category] || "Target";
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "btn btn-primary";
+    addBtn.textContent = "+ Tambah ke Daftar";
+    addBtn.addEventListener("click", () => {
+      items.unshift({
+        id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        category: goal.category,
+        title: goal.title,
+        desc: goal.desc,
+        done: false,
+        focus: false,
+        note: "",
+        custom: true,
+      });
+      saveItems();
+      render();
+      addBtn.textContent = "✓ Ditambahkan";
+      addBtn.disabled = true;
+    });
+
+    head.append(tag, addBtn);
+
+    const title = document.createElement("h3");
+    title.textContent = goal.title;
+
+    const desc = document.createElement("p");
+    desc.textContent = goal.desc;
+
+    row.append(head, title, desc);
+    genResults.appendChild(row);
+  });
+}
+
+genForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mood = document.getElementById("genMood").value.trim();
+  const category = document.getElementById("genCategory").value;
+
+  genError.classList.add("hidden");
+  genResults.innerHTML = "";
+  genSubmitBtn.disabled = true;
+  genSubmitBtn.textContent = "Lagi mikir...";
+
+  try {
+    const res = await fetch("/api/generate-goal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mood,
+        category,
+        existingTitles: items.map((i) => i.title),
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Gagal menghubungi server AI.");
+    }
+
+    renderGeneratedGoals(data.goals || []);
+  } catch (err) {
+    genError.textContent = err.message || "Terjadi kesalahan saat generate ide.";
+    genError.classList.remove("hidden");
+  } finally {
+    genSubmitBtn.disabled = false;
+    genSubmitBtn.textContent = "Generate 3 Ide";
+  }
 });
 
 // Theme

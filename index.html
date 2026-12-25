@@ -78,9 +78,14 @@
           <button class="pill" data-status="done" type="button">Selesai</button>
         </div>
 
-        <button id="openAddModalBtn" class="btn btn-primary" type="button">
-          + Tambah Target
-        </button>
+        <div class="cta-actions">
+          <button id="openGenModalBtn" class="btn btn-ghost" type="button">
+            ✨ Generate Ide Goal
+          </button>
+          <button id="openAddModalBtn" class="btn btn-primary" type="button">
+            + Tambah Target
+          </button>
+        </div>
       </div>
 
       <div class="pill-group category-pills" id="categoryFilters" aria-label="Filter kategori">
@@ -139,6 +144,44 @@
           <button class="btn btn-primary" type="submit">Simpan Target</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Generate Ide Goal (AI) -->
+  <div id="genModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="genModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="genModalTitle">✨ Generate Ide Goal (AI)</h2>
+        <button id="closeGenModalBtn" class="btn btn-icon" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <form id="genForm" class="modal-form">
+        <label class="field">
+          <span>Lagi pengen apa atau kondisimu sekarang? (opsional)</span>
+          <input
+            id="genMood"
+            type="text"
+            maxlength="240"
+            placeholder="Misal: lagi pengen hemat tapi bosan di rumah, atau pengen cari kerja baru"
+          />
+        </label>
+        <label class="field">
+          <span>Pilih Kategori</span>
+          <select id="genCategory">
+            <option value="all">Acak (Semua Kategori)</option>
+            <option value="momentum">Momentum & Kepercayaan Diri</option>
+            <option value="eksplorasi">Eksplorasi Arah (Low-Risk)</option>
+            <option value="finansial">Kemandirian & Finansial Dasar</option>
+            <option value="kesehatan">Kesehatan Mental & Pengalaman</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button id="cancelGenBtn" class="btn btn-ghost" type="button">Tutup</button>
+          <button id="genSubmitBtn" class="btn btn-primary" type="submit">Generate 3 Ide</button>
+        </div>
+      </form>
+
+      <div id="genError" class="gen-error hidden"></div>
+      <div id="genResults" class="gen-results"></div>
     </div>
   </div>
 

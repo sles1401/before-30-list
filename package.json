@@ -1,0 +1,22 @@
+{
+  "name": "before-30-list",
+  "version": "1.0.0",
+  "description": "Checklist & progress tracker interaktif untuk hal-hal realistis yang layak dicoba sebelum usia 30 tahun, khusus untuk fase mulai dari nol.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sles1401/before-30-list.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/sles1401/before-30-list/issues"
+  },
+  "homepage": "https://github.com/sles1401/before-30-list#readme",
+  "dependencies": {
+    "@google/genai": "^3.12.0"
+  }
+}
