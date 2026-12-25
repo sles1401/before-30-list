@@ -302,21 +302,33 @@ function renderCountdown() {
     countdownTextEl.textContent = "⏳ Atur tanggal lahir untuk countdown ke 30";
     return;
   }
-  const birth = new Date(raw);
-  if (Number.isNaN(birth.getTime())) return;
+  const [y, m, d] = raw.split("-").map(Number);
+  if (!y || !m || !d) return;
 
-  const target30 = new Date(birth);
-  target30.setFullYear(birth.getFullYear() + 30);
-  const now = new Date();
-  const diffDays = Math.ceil((target30 - now) / (1000 * 60 * 60 * 24));
+  const nowRaw = new Date();
+  const now = new Date(nowRaw.getFullYear(), nowRaw.getMonth(), nowRaw.getDate());
+  const target30 = new Date(y + 30, m - 1, d);
 
-  if (diffDays <= 0) {
+  if (target30 <= now) {
     countdownTextEl.textContent = "🎂 Selamat di fase 30+! Nggak ada kata terlambat buat mulai.";
     return;
   }
-  const years = Math.floor(diffDays / 365);
-  const months = Math.floor((diffDays % 365) / 30);
-  countdownTextEl.textContent = `⏳ Masih ada ${years} thn ${months} bln menuju 30 — pelan-pelan aja.`;
+
+  let years = target30.getFullYear() - now.getFullYear();
+  let months = target30.getMonth() - now.getMonth();
+  let days = target30.getDate() - now.getDate();
+
+  if (days < 0) {
+    months -= 1;
+    const prevMonthDays = new Date(target30.getFullYear(), target30.getMonth(), 0).getDate();
+    days += prevMonthDays;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  countdownTextEl.textContent = `⏳ Masih ada ${years} thn ${months} bln ${days} hari menuju 30 — pelan-pelan aja.`;
 }
 
 function getFilteredItems() {
