@@ -167,6 +167,22 @@ const genSubmitBtn = document.getElementById("genSubmitBtn");
 const genError = document.getElementById("genError");
 const genResults = document.getElementById("genResults");
 
+const planModal = document.getElementById("planModal");
+const closePlanModalBtn = document.getElementById("closePlanModalBtn");
+const planGoalTitle = document.getElementById("planGoalTitle");
+const planGoalDesc = document.getElementById("planGoalDesc");
+const planForm = document.getElementById("planForm");
+const planConstraint = document.getElementById("planConstraint");
+const planSubmitBtn = document.getElementById("planSubmitBtn");
+const planError = document.getElementById("planError");
+const planContent = document.getElementById("planContent");
+const planFirstStep = document.getElementById("planFirstStep");
+const planStepsProgress = document.getElementById("planStepsProgress");
+const planStepsList = document.getElementById("planStepsList");
+const planTipText = document.getElementById("planTipText");
+
+let activePlanItemId = null;
+
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = document.getElementById("themeIcon");
 const exportBtn = document.getElementById("exportBtn");
@@ -233,6 +249,20 @@ function createCard(item) {
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
+
+  const planBtn = document.createElement("button");
+  planBtn.type = "button";
+  const hasPlan = item.plan && Array.isArray(item.plan.steps) && item.plan.steps.length > 0;
+  planBtn.className = `plan-btn ${hasPlan ? "has-plan" : ""}`;
+  if (hasPlan) {
+    const doneSteps = item.plan.steps.filter((s) => s.done).length;
+    planBtn.textContent = `🗺️ Plan (${doneSteps}/${item.plan.steps.length})`;
+  } else {
+    planBtn.textContent = "🗺️ Plan";
+  }
+  planBtn.title = "Buat atau lihat Action Plan langkah demi langkah";
+  planBtn.addEventListener("click", () => openPlanModal(item.id));
+  actions.appendChild(planBtn);
 
   const starBtn = document.createElement("button");
   starBtn.type = "button";
@@ -508,6 +538,113 @@ genForm.addEventListener("submit", async (e) => {
   } finally {
     genSubmitBtn.disabled = false;
     genSubmitBtn.textContent = "Generate 3 Ide";
+  }
+});
+
+// Action Plan Modal
+function renderPlanContent(item) {
+  if (!item || !item.plan) {
+    planContent.classList.add("hidden");
+    planSubmitBtn.textContent = "✨ Buatkan Action Plan";
+    return;
+  }
+
+  planSubmitBtn.textContent = "🔄 Buat Ulang Plan";
+  planFirstStep.textContent = item.plan.firstStep || "-";
+  planTipText.textContent = item.plan.tip || "-";
+
+  const steps = item.plan.steps || [];
+  const doneCount = steps.filter((s) => s.done).length;
+  planStepsProgress.textContent = `${doneCount}/${steps.length} selesai`;
+
+  planStepsList.innerHTML = "";
+  steps.forEach((step) => {
+    const li = document.createElement("li");
+    const label = document.createElement("label");
+    label.className = `plan-step-item ${step.done ? "done" : ""}`;
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = Boolean(step.done);
+    cb.addEventListener("change", () => {
+      step.done = cb.checked;
+      saveItems();
+      renderPlanContent(item);
+      render();
+    });
+
+    const span = document.createElement("span");
+    span.textContent = step.text;
+
+    label.append(cb, span);
+    li.appendChild(label);
+    planStepsList.appendChild(li);
+  });
+
+  planContent.classList.remove("hidden");
+}
+
+function openPlanModal(itemId) {
+  const item = items.find((i) => i.id === itemId);
+  if (!item) return;
+  activePlanItemId = itemId;
+  planGoalTitle.textContent = item.title;
+  planGoalDesc.textContent = item.desc;
+  planError.classList.add("hidden");
+  planConstraint.value = "";
+  renderPlanContent(item);
+  planModal.classList.remove("hidden");
+}
+
+function closePlanModal() {
+  planModal.classList.add("hidden");
+  activePlanItemId = null;
+}
+
+closePlanModalBtn.addEventListener("click", closePlanModal);
+planModal.addEventListener("click", (e) => {
+  if (e.target === planModal) closePlanModal();
+});
+
+planForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const item = items.find((i) => i.id === activePlanItemId);
+  if (!item) return;
+
+  planError.classList.add("hidden");
+  planSubmitBtn.disabled = true;
+  planSubmitBtn.textContent = "Lagi nyusun plan...";
+
+  try {
+    const res = await fetch("/api/generate-plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: item.title,
+        desc: item.desc,
+        constraint: planConstraint.value.trim(),
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || "Gagal membuat action plan.");
+    }
+
+    item.plan = data.plan;
+    saveItems();
+    renderPlanContent(item);
+    render();
+  } catch (err) {
+    planError.textContent = err.message || "Terjadi kesalahan saat menyusun plan.";
+    planError.classList.remove("hidden");
+  } finally {
+    planSubmitBtn.disabled = false;
+    if (!item.plan) {
+      planSubmitBtn.textContent = "✨ Buatkan Action Plan";
+    } else {
+      planSubmitBtn.textContent = "🔄 Buat Ulang Plan";
+    }
   }
 });
 

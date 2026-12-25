@@ -607,6 +607,133 @@ body {
   color: var(--text-muted);
 }
 
+.plan-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.plan-btn:hover {
+  border-color: var(--accent);
+}
+
+.plan-btn.has-plan {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+
+.plan-goal-summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  margin-bottom: 14px;
+}
+
+.plan-goal-summary h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.plan-goal-summary p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.plan-content {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.plan-highlight {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+
+.plan-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.plan-highlight p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.plan-steps-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.plan-steps-progress {
+  font-size: 0.82rem;
+  color: var(--success);
+  font-weight: 700;
+}
+
+.plan-steps-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.plan-step-item input {
+  margin-top: 3px;
+  accent-color: var(--success);
+  cursor: pointer;
+}
+
+.plan-step-item.done span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.plan-tip {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--star-soft);
+  font-size: 0.86rem;
+}
+
+.plan-tip p {
+  margin: 4px 0 0;
+  color: var(--text);
+}
+
 @media (max-width: 760px) {
   .hero {
     grid-template-columns: 1fr;

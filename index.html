@@ -185,6 +185,58 @@
     </div>
   </div>
 
+  <!-- Modal Action Plan (AI) -->
+  <div id="planModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="planModalTitle">🗺️ Action Plan</h2>
+        <button id="closePlanModalBtn" class="btn btn-icon" type="button" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="plan-goal-summary">
+        <h3 id="planGoalTitle"></h3>
+        <p id="planGoalDesc"></p>
+      </div>
+
+      <form id="planForm" class="modal-form">
+        <label class="field">
+          <span>Kondisi atau batasanmu (opsional)</span>
+          <input
+            id="planConstraint"
+            type="text"
+            maxlength="200"
+            placeholder="Misal: cuma punya 20 menit/hari, budget Rp0, masih pemula banget"
+          />
+        </label>
+        <div class="modal-actions">
+          <button id="planSubmitBtn" class="btn btn-primary" type="submit">✨ Buatkan Action Plan</button>
+        </div>
+      </form>
+
+      <div id="planError" class="gen-error hidden"></div>
+
+      <div id="planContent" class="plan-content hidden">
+        <div class="plan-highlight">
+          <span class="plan-badge">⚡ Langkah Pertama Hari Ini (10–15 Menit)</span>
+          <p id="planFirstStep"></p>
+        </div>
+
+        <div class="plan-steps-wrap">
+          <div class="plan-steps-head">
+            <strong>Checklist Langkah Bertahap</strong>
+            <span id="planStepsProgress" class="plan-steps-progress">0/0</span>
+          </div>
+          <ul id="planStepsList" class="plan-steps-list"></ul>
+        </div>
+
+        <div class="plan-tip">
+          <strong>💡 Tips Anti-Nyerah:</strong>
+          <p id="planTipText"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
