@@ -582,6 +582,8 @@ function openGenModal() {
 function closeGenModal() {
   genModal.classList.add("hidden");
   genError.classList.add("hidden");
+  genResults.innerHTML = "";
+  genForm.reset();
 }
 
 openGenModalBtn.addEventListener("click", openGenModal);
